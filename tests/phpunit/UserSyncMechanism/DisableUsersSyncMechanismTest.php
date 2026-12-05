@@ -78,13 +78,13 @@ class DisableUsersSyncMechanismTest extends MediaWikiIntegrationTestCase {
 
 		$utilMock = $this->createMock( UsersSyncUtils::class );
 
-		$expectedDisabledUsers = $disabledUsers;
+		$calledUsers = [];
 		$utilMock->expects( $this->exactly( count( $disabledUsers ) ) )
 			->method( 'disableUser' )
-			->withConsecutive( ...array_map( static function ( $disableUser ) {
-				return [ $disableUser ];
-			}, $disabledUsers ) )
-			->willReturn( $statusMock );
+			->willReturnCallback( static function ( $disableUser ) use ( $statusMock, &$calledUsers ) {
+				$calledUsers[] = $disableUser->getName();
+				return $statusMock;
+			} );
 
 		$usersSyncMechanism = new DisableUsersSyncMechanism(
 			$this->domains,
@@ -99,6 +99,8 @@ class DisableUsersSyncMechanismTest extends MediaWikiIntegrationTestCase {
 		);
 
 		$usersSyncMechanism->sync();
+
+		$this->assertSame( $disabledUsers, $calledUsers );
 	}
 
 	public static function provideSyncData(): array {
